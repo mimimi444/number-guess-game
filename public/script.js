@@ -8,18 +8,36 @@ const guessField = document.querySelector('#guessField');
 
 let guessCount = 1;
 let resetButton;
+let sessionId = null; // セッションIDを保持
 
 const restartButton = document.querySelector('#restartButton'); // リスタートボタンの要素を取得
 
 devilMessage.textContent = 'パスワードは4桁だよ！';
 
+// セッションID付きのリクエストヘッダーを作成
+function getRequestHeaders() {
+    const headers = {
+        'Content-Type': 'application/json',
+    };
+    if (sessionId) {
+        headers['x-session-id'] = sessionId;
+    }
+    return headers;
+}
+
 // ページロード時に初期セリフを取得
 window.addEventListener('DOMContentLoaded', async () => {
     try {
-        const response = await fetch('/api/init');
+        const response = await fetch('/api/init', {
+            headers: getRequestHeaders()
+        });
         const data = await response.json();
-        devilMessage.textContent = data.message;
+        if (data.sessionId) {
+            sessionId = data.sessionId;
+        }
+        devilMessage.textContent = data.message || '初期メッセージの取得に失敗しました。';
     } catch (error) {
+        console.error('Error:', error);
         devilMessage.textContent = '初期メッセージの取得に失敗したようだぜ…';
     }
 });
@@ -43,14 +61,24 @@ async function checkGuess() {
     try {
         const response = await fetch('/api/get-hint', {
             method: 'POST',
-            headers: {
-                'Content-Type': 'application/json',
-            },
+            headers: getRequestHeaders(),
             body: JSON.stringify({ userGuess: userGuess, guessCount: guessCount }),
         });
+        
+        if (!response.ok) {
+            throw new Error(`HTTP error! status: ${response.status}`);
+        }
+        
         const data = await response.json();
+        
+        // セッションIDを更新（もし含まれていれば）
+        if (data.sessionId) {
+            sessionId = data.sessionId;
+        }
 
-        devilMessage.textContent = data.message;
+        // XSS対策：サーバーからのメッセージを安全に表示
+        const safeMessage = String(data.message || '').replace(/[<>]/g, '');
+        devilMessage.textContent = safeMessage;
 
         if (data.correct) {
             document.getElementById('devil-icon').src = 'devil_freed.png'; // 画像を変更
@@ -118,9 +146,21 @@ async function resetGame() {
     lastResult.textContent = '';
 
     try {
-        const response = await fetch('/api/reset', { method: 'POST' });
+        const response = await fetch('/api/reset', { 
+            method: 'POST',
+            headers: getRequestHeaders()
+        });
+        
+        if (!response.ok) {
+            throw new Error(`HTTP error! status: ${response.status}`);
+        }
+        
         const data = await response.json();
-        devilMessage.textContent = data.message;
+        if (data.sessionId) {
+            sessionId = data.sessionId;
+        }
+        const safeMessage = String(data.message || '').replace(/[<>]/g, '');
+        devilMessage.textContent = safeMessage;
     } catch (error) {
         console.error('Error:', error);
         devilMessage.textContent = 'リセットに失敗したようだぜ…';
