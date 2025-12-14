@@ -3,6 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self';">
     <title>数当てゲーム</title>
     <link rel="stylesheet" href="style.css">
 </head>
@@ -13,7 +14,7 @@
         <img id="devil-icon" src="devil.png" alt="悪魔">
         <p id="devil-message"></p>
     </div>
-    <input type="number" id="guessField">
+    <input type="text" id="guessField" inputmode="numeric" pattern="[0-9]{4}" maxlength="4" autocomplete="off">
     <input type="submit" value="入力" id="guessSubmit">
     <button id="restartButton">ゲームをリスタート</button>
     <div class="resultParas">
